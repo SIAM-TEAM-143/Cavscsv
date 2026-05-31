@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Gmail Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'SF Pro Display',-apple-system,BlinkMacSystemFont,Roboto,sans-serif; }
+        body { background-color: #f8fafc; color: #1e293b; min-height: 100vh; padding: 20px; }
+
+        #app-toast-alert { 
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%); 
+            width: calc(100% - 40px); max-width: 360px; background: rgba(15, 23, 42, 0.95); 
+            backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); 
+            padding: 14px 20px; border-radius: 18px; display: flex; align-items: center; 
+            gap: 12px; box-shadow: 0 20px 30px rgba(0,0,0,0.25); z-index: 200000; 
+            transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        #app-toast-alert.show { top: 20px; }
+        #toast-alert-icon { font-size: 18px; }
+        #toast-alert-msg { font-size: 13px; font-weight: 700; color: #ffffff; line-height: 1.4; }
+
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #f1f5f9; }
+        .admin-header h1 { font-size: 20px; font-weight: 800; color: #e11d48; }
+        .back-home-btn { background: #f1f5f9; border: 1px solid #e2e8f0; color: #1e293b; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
+
+        .control-grid { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 25px; }
+        @media (min-width: 768px) { .control-grid { grid-template-columns: 1fr 1fr; } }
+
+        .control-card { background: white; border: 1px solid #f1f5f9; padding: 20px; border-radius: 24px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); }
+        .control-card h3 { font-size: 13px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .rate-input-group { display: flex; gap: 10px; }
+        .rate-input-group input { flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px 16px; color: #0f172a; font-weight: 700; outline: none; font-size: 14px; }
+        .rate-input-group input:focus { border-color: #e11d48; background: #fff; box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.08); }
+        
+        .update-btn { background: linear-gradient(135deg, #e11d48, #be123c); color: white; border: none; padding: 0 20px; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 13px; transition: 0.2s; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.25); display: flex; align-items: center; gap: 6px; }
+        .update-btn:active { transform: scale(0.95); }
+
+        .status-toggle-box { display: flex; gap: 12px; height: 100%; align-items: center; }
+        .status-btn { flex: 1; padding: 12px; border-radius: 14px; border: 2px solid #e2e8f0; font-size: 14px; font-weight: 800; cursor: pointer; transition: 0.2s; background: #f8fafc; color: #64748b; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        
+        .status-btn.active-on { background: #dcfce7; color: #16a34a; border-color: #22c55e; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.15); }
+        .status-btn.active-off { background: #fee2e2; color: #dc2626; border-color: #ef4444; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15); }
+
+        .section-title { font-size: 14px; font-weight: 800; color: #475569; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        .list-container { display: flex; flex-direction: column; gap: 14px; }
+
+        .admin-card { background: white; border: 1px solid #f1f5f9; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.01); }
+        
+        .data-row { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 10px 14px; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .data-text { font-size: 13px; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 85%; }
+        .copy-btn { color: #94a3b8; cursor: pointer; font-size: 13px; transition: 0.2s; padding: 4px; }
+        .copy-btn:active { color: #e11d48; transform: scale(0.85); }
+
+        .meta-info { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b; font-weight: 600; padding: 0 4px; }
+        .payout-amount { color: #e11d48; font-weight: 800; }
+
+        .action-group { display: flex; gap: 10px; margin-top: 5px; }
+        .action-btn { flex: 1; padding: 12px; border-radius: 12px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.2s; }
+        .btn-approve { background: #16a34a; color: white; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.2); }
+        .btn-approve:active { transform: scale(0.97); }
+        .btn-reject { background: #dc2626; color: white; box-shadow: 0 4px 10px rgba(220, 38, 38, 0.2); }
+        .btn-reject:active { transform: scale(0.97); }
+
+        .status-label { width: 100%; text-align: center; padding: 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .lbl-success { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        .lbl-rejected { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+        .no-data { text-align: center; color: #94a3b8; font-size: 12px; font-weight: 600; padding: 40px 0; }
+        
+        #loader-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(6px); display: none; justify-content: center; align-items: center; z-index: 99999; }
+        .spinner { width: 44px; height: 44px; border: 4px solid #e2e8f0; border-top: 4px solid #e11d48; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="app-toast-alert">
+        <i id="toast-alert-icon" class="fa-solid"></i>
+        <div id="toast-alert-msg"></div>
+    </div>
+
+    <div id="loader-overlay"><div class="spinner"></div></div>
+
+    <div class="admin-header">
+        <h1>Gmail Submissions (Admin)</h1>
+        <a href="admin_dashboard.html" class="back-home-btn">Dashboard</a>
+    </div>
+
+    <div class="control-grid">
+        <div class="control-card">
+            <h3>Set Live Payout Rate (Per Gmail)</h3>
+            <div class="rate-input-group">
+                <input type="number" id="input-live-rate" step="0.01" placeholder="Enter rate (e.g. 6.50)">
+                <button class="update-btn" id="btn-update-rate"><i class="fa-solid fa-floppy-disk"></i> Update</button>
+            </div>
+        </div>
+
+        <div class="control-card">
+            <h3>Today's Required Password / Notice</h3>
+            <div class="rate-input-group">
+                <input type="text" id="input-required-pass" placeholder="e.g. Pass1234 / Recovery Mail">
+                <button class="update-btn" id="btn-update-pass"><i class="fa-solid fa-floppy-disk"></i> Set</button>
+            </div>
+        </div>
+
+        <div class="control-card" style="grid-column: 1 / -1;">
+            <h3>Gmail Buying Status (ON / OFF)</h3>
+            <div class="status-toggle-box">
+                <button class="status-btn" id="status-btn-on"><i class="fa-solid fa-circle-check"></i> Buying ON</button>
+                <button class="status-btn" id="status-btn-off"><i class="fa-solid fa-circle-xmark"></i> Buying OFF</button>
+            </div>
+        </div>
+    </div>
+
+    <h3 class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Pending & Recent Submissions</h3>
+    <div class="list-container" id="admin-submissions-box">
+        <div class="no-data">Loading submissions...</div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, collection, getDoc, updateDoc, query, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDbyV4futjEJjdAbR3dMNf6dOIhAuj7tTo",
+            authDomain: "task-2503d.firebaseapp.com",
+            projectId: "task-2503d",
+            appId: "1:707479242322:web:492db72a3b86653a0d018b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const loader = document.getElementById('loader-overlay');
+        
+        let currentBuyStatus = "on";
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('app-toast-alert');
+            const toastMsg = document.getElementById('toast-alert-msg');
+            const toastIcon = document.getElementById('toast-alert-icon');
+            
+            toastMsg.innerText = message;
+            if(type === "success") {
+                toastIcon.className = "fa-solid fa-circle-check";
+                toastIcon.style.color = "#22c55e";
+            } else {
+                toastIcon.className = "fa-solid fa-circle-exclamation";
+                toastIcon.style.color = "#ef4444";
+            }
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 2000);
+        }
+
+        window.copyText = (text, label) => {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast(`${label} Copied!`, "success");
+            });
+        };
+
+        async function loadCurrentSettings() {
+            try {
+                const docSnap = await getDoc(doc(db, "settings", "app_config"));
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    document.getElementById('input-live-rate').value = data.gmail_rate || 0;
+                    document.getElementById('input-required-pass').value = data.gmail_required_pass || "";
+                    
+                    currentBuyStatus = data.gmail_buy_status || "on";
+                    updateStatusUI(currentBuyStatus);
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function updateStatusUI(status) {
+            const btnOn = document.getElementById('status-btn-on');
+            const btnOff = document.getElementById('status-btn-off');
+            
+            btnOn.classList.remove('active-on');
+            btnOff.classList.remove('active-off');
+
+            if(status === "on") {
+                btnOn.classList.add('active-on');
+            } else {
+                btnOff.classList.add('active-off');
+            }
+        }
+
+        document.getElementById('btn-update-rate').onclick = async () => {
+            const newRate = parseFloat(document.getElementById('input-live-rate').value);
+            if (isNaN(newRate) || newRate < 0) {
+                showToast("Please enter a valid rate!", "error");
+                return;
+            }
+            loader.style.display = 'flex';
+            try {
+                await updateDoc(doc(db, "settings", "app_config"), { gmail_rate: newRate });
+                showToast("Live rate updated!", "success");
+            } catch (e) { showToast("Failed to update rate!", "error"); }
+            finally { loader.style.display = 'none'; }
+        };
+
+        document.getElementById('btn-update-pass').onclick = async () => {
+            const newPass = document.getElementById('input-required-pass').value.trim();
+            if (!newPass) {
+                showToast("Password field cannot be empty!", "error");
+                return;
+            }
+            loader.style.display = 'flex';
+            try {
+                await updateDoc(doc(db, "settings", "app_config"), { gmail_required_pass: newPass });
+                showToast("Required password updated!", "success");
+            } catch (e) { showToast("Failed to update password!", "error"); }
+            finally { loader.style.display = 'none'; }
+        };
+
+        document.getElementById('status-btn-on').onclick = () => handleStatusChange("on");
+        document.getElementById('status-btn-off').onclick = () => handleStatusChange("off");
+
+        async function handleStatusChange(status) {
+            if(currentBuyStatus === status) return;
+            loader.style.display = 'flex';
+            try {
+                await updateDoc(doc(db, "settings", "app_config"), { gmail_buy_status: status });
+                currentBuyStatus = status;
+                updateStatusUI(status);
+                showToast(`Gmail buying turned ${status.toUpperCase()}!`, "success");
+            } catch (e) { showToast("Failed to update status!", "error"); }
+            finally { loader.style.display = 'none'; }
+        }
+
+        function listenAllSubmissions() {
+            const q = query(collection(db, "gmail_submissions"));
+            
+            onSnapshot(q, (snapshot) => {
+                let items = [];
+                snapshot.forEach((doc) => {
+                    items.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Composite index fallback sorting bug fix
+                items.sort((a, b) => {
+                    const tA = a.submittedAt?.toMillis?.() || 0;
+                    const tB = b.submittedAt?.toMillis?.() || 0;
+                    return tB - tA;
+                });
+
+                const box = document.getElementById('admin-submissions-box');
+                box.innerHTML = '';
+
+                if (items.length === 0) {
+                    box.innerHTML = '<div class="no-data">No submissions found!</div>';
+                    return;
+                }
+
+                items.forEach((data) => {
+                    const docId = data.id;
+                    let dateStr = "Unknown Date";
+                    if (data.submittedAt && typeof data.submittedAt.toDate === 'function') {
+                        const d = data.submittedAt.toDate();
+                        dateStr = d.toLocaleDateString() + " | " + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    }
+
+                    let actionContent = '';
+                    let itemStatus = data.status ? String(data.status).toLowerCase().trim() : 'pending';
+
+                    if (itemStatus === 'pending') {
+                        actionContent = `
+                            <div class="action-group">
+                                <button class="action-btn btn-approve" onclick="handleAction('${docId}', '${data.userId}', ${data.rateAtSubmission}, 'approve')">
+                                    <i class="fa-solid fa-check"></i> Approve
+                                </button>
+                                <button class="action-btn btn-reject" onclick="handleAction('${docId}', '${data.userId}', 0, 'reject')">
+                                    <i class="fa-solid fa-xmark"></i> Reject
+                                </button>
+                            </div>`;
+                    } else if (itemStatus === 'success' || itemStatus === 'approved') {
+                        actionContent = `<div class="status-label lbl-success">Approved ✅</div>`;
+                    } else {
+                        actionContent = `<div class="status-label lbl-rejected">Rejected ❌</div>`;
+                    }
+
+                    const cardHtml = `
+                        <div class="admin-card">
+                            <div class="meta-info">
+                                <span>User ID: ${data.userId}</span>
+                                <span>${dateStr}</span>
+                            </div>
+                            <div class="data-row">
+                                <span class="data-text">${data.email}</span>
+                                <i class="fa-regular fa-copy copy-btn" onclick="copyText('${data.email}', 'Email')"></i>
+                            </div>
+                            <div class="data-row">
+                                <span class="data-text">Pass: ${data.password}</span>
+                                <i class="fa-regular fa-copy copy-btn" onclick="copyText('${data.password}', 'Password')"></i>
+                            </div>
+                            <div class="meta-info">
+                                <span>Status: <b style="text-transform:uppercase; color:#d97706;">${itemStatus}</b></span>
+                                <span>Payout: <span class="payout-amount">৳${parseFloat(data.rateAtSubmission || 0).toFixed(2)}</span></span>
+                            </div>
+                            ${actionContent}
+                        </div>`;
+                    
+                    box.insertAdjacentHTML('beforeend', cardHtml);
+                });
+            });
+        }
+
+        window.handleAction = async (submissionId, targetUserId, amountToAdd, actionType) => {
+            if(!confirm(`Are you sure you want to ${actionType} this request?`)) return;
+            
+            loader.style.display = 'flex';
+            const userDocRef = doc(db, "users", targetUserId);
+            const submissionDocRef = doc(db, "gmail_submissions", submissionId);
+
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const submissionSnap = await transaction.get(submissionDocRef);
+                    if (!submissionSnap.exists()) {
+                        throw "Submission doesn't exist!";
+                    }
+
+                    if (actionType === 'approve') {
+                        const userSnap = await transaction.get(userDocRef);
+                        if (!userSnap.exists()) throw "User record not found!";
+                        
+                        const currentBalance = parseFloat(userSnap.data().balance || 0);
+                        const newBalance = currentBalance + parseFloat(amountToAdd);
+                        
+                        transaction.update(userDocRef, { balance: newBalance });
+                        transaction.update(submissionDocRef, { status: "success" });
+                    } else {
+                        transaction.update(submissionDocRef, { status: "rejected" });
+                    }
+                });
+
+                showToast(`Request ${actionType}d successfully!`, "success");
+            } catch (error) {
+                console.error(error);
+                showToast(typeof error === 'string' ? error : "Transaction failed!", "error");
+            } finally { loader.style.display = 'none'; }
+        };
+
+        loadCurrentSettings();
+        listenAllSubmissions();
+    </script>
+</body>
+</html>

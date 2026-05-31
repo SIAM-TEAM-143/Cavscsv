@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gift Code Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background: #f0f2f5; display: flex; justify-content: center; padding: 20px;
+        }
+        .admin-box { 
+            width: 100%; max-width: 400px; background: white; 
+            border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); overflow: hidden;
+            position: relative;
+        }
+        .header { background: #00a651; color: white; padding: 25px; text-align: center; }
+        .header h2 { font-size: 20px; letter-spacing: 1px; margin-top: 10px; }
+        
+        .form-body { padding: 25px; }
+        .input-group { margin-bottom: 20px; position: relative; }
+        label { display: block; font-size: 11px; font-weight: bold; color: #888; margin-bottom: 8px; letter-spacing: 0.5px; }
+        
+        .code-input-container { display: flex; gap: 8px; }
+        input { 
+            width: 100%; padding: 14px; border: 2px solid #eee; border-radius: 12px; 
+            font-size: 15px; outline: none; transition: 0.3s; font-weight: 600;
+        }
+        input:focus { border-color: #00a651; background: #f9fffb; }
+
+        .btn-rand {
+            background: #2563eb; color: white; border: none; padding: 0 15px; 
+            border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 12px;
+            white-space: nowrap; transition: 0.3s;
+        }
+        .btn-rand:active { transform: scale(0.95); }
+
+        .btn-generate { 
+            width: 100%; background: #00a651; color: white; border: none; padding: 16px; 
+            border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,166,81,0.3); transition: 0.3s; margin-top: 5px;
+        }
+        .btn-generate:active { transform: scale(0.98); }
+
+        .status-list { padding: 20px; background: #fafafa; border-top: 1px solid #eee; }
+        .status-title { font-size: 13px; color: #555; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        
+        .code-item { 
+            background: white; border: 1px solid #eee; padding: 12px 15px; 
+            border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .code-item b { color: #333; font-size: 14px; letter-spacing: 1px; }
+        .code-item small { color: #666; font-size: 11px; display: block; margin-top: 4px; }
+        
+        .action-icons { display: flex; gap: 15px; align-items: center; }
+        .copy-icon { color: #2563eb; cursor: pointer; padding: 5px; font-size: 16px; transition: 0.2s; }
+        .copy-icon:active { transform: scale(0.85); }
+        .del-icon { color: #ff4d4d; cursor: pointer; padding: 5px; font-size: 16px; }
+
+        /* সুন্দর কাস্টম টোস্ট নোটিফিকেশন স্টাইল */
+        .toast-notification {
+            position: fixed; top: 20px; right: 20px; background: #333; color: white;
+            padding: 12px 25px; border-radius: 8px; font-size: 14px; font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 10000; display: none;
+            animation: fadeInDown 0.3s ease;
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- কাস্টম নোটিফিকেশন পপ-আপ -->
+<div id="customToast" class="toast-notification"></div>
+
+<div class="admin-box">
+    <div class="header">
+        <i class="fas fa-user-shield" style="font-size: 40px;"></i>
+        <h2>GIFT ADMIN PANEL</h2>
+    </div>
+
+    <div class="form-body">
+        <div class="input-group">
+            <label>GIFT CODE (10 DIGITS)</label>
+            <div class="code-input-container">
+                <input type="text" id="giftCode" placeholder="CLICK GENERATE BUTTON" readonly>
+                <button class="btn-rand" onclick="generateRandomCode()">GENERATE</button>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>MAX CLAIMS LIMIT (HOW MANY USERS)</label>
+            <input type="number" id="giftLimit" placeholder="E.G. 50">
+        </div>
+        <div class="input-group">
+            <label>REWARD AMOUNT (৳)</label>
+            <input type="number" id="giftAmount" placeholder="E.G. 20">
+        </div>
+        <button class="btn-generate" onclick="createCode()">SAVE & PUBLISH CODE</button>
+    </div>
+
+    <div class="status-list">
+        <div class="status-title"><i class="fas fa-bolt"></i> Active Gift Codes:</div>
+        <div id="activeCodes"></div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDbyV4futjEJjdAbR3dMNf6dOIhAuj7tTo",
+        authDomain: "task-2503d.firebaseapp.com",
+        projectId: "task-2503d",
+        appId: "1:707479242322:web:492db72a3b86653a0d018b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // কাস্টম নোটিফিকেশন অ্যালার্ট ফাংশন
+    window.showToast = (message, bgColor = "#333") => {
+        const toast = document.getElementById('customToast');
+        toast.innerText = message;
+        toast.style.background = bgColor;
+        toast.style.display = 'block';
+        
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2500);
+    };
+
+    // কোড কপি করার ফাংশন
+    window.copyToClipboard = (text) => {
+        navigator.clipboard.writeText(text).then(() => {
+            showToast("📋 Code Copied to Clipboard!", "#2563eb");
+        }).catch(() => {
+            showToast("❌ Copy Failed!", "#ff4d4d");
+        });
+    };
+
+    // ১০ ডিজিটের অটো কোড জেনারেটর
+    window.generateRandomCode = () => {
+        const prefix = "AMARTTASK";
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        let randomPart = "";
+        for (let i = 0; i < 5; i++) {
+            randomPart += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        document.getElementById('giftCode').value = prefix + randomPart;
+        showToast("⚡ Code Generated! Now set details.", "#00a651");
+    };
+
+    // ডাটাবেসে কোড তৈরি ও সাবমিট
+    window.createCode = async () => {
+        const codeInput = document.getElementById('giftCode');
+        const limitInput = document.getElementById('giftLimit');
+        const amountInput = document.getElementById('giftAmount');
+        
+        const code = codeInput.value.trim().toUpperCase();
+        const maxLimit = parseInt(limitInput.value);
+        const amount = parseFloat(amountInput.value);
+
+        if(!code || isNaN(maxLimit) || isNaN(amount) || maxLimit <= 0 || amount <= 0) {
+            showToast("⚠️ সবগুলো ঘর সঠিকভাবে পূরণ করুন!", "#ff9800");
+            return;
+        }
+
+        try {
+            await setDoc(doc(db, "gift_codes", code), {
+                type: 'limited_gift',
+                amount: amount, 
+                max_claims: maxLimit,
+                claimed_count: 0,
+                createdAt: new Date()
+            });
+            
+            showToast("✅ সফলভাবে গিফট কোড তৈরি হয়েছে!", "#00a651");
+            codeInput.value = "";
+            limitInput.value = "";
+            amountInput.value = "";
+        } catch (e) {
+            showToast("❌ Error: " + e.message, "#ff4d4d");
+        }
+    };
+
+    // লাইভ লিস্ট আপডেট ট্র্যাকিং
+    onSnapshot(collection(db, "gift_codes"), (snap) => {
+        const container = document.getElementById('activeCodes');
+        container.innerHTML = "";
+        
+        snap.forEach(d => {
+            const data = d.data();
+            if(data.type === 'limited_gift') {
+                container.innerHTML += `
+                <div class="code-item">
+                    <div>
+                        <b>${d.id}</b>
+                        <small>Reward: ৳${data.amount} | Claimed: ${data.claimed_count}/${data.max_claims}</small>
+                    </div>
+                    <div class="action-icons">
+                        <i class="fas fa-copy copy-icon" title="Copy Code" onclick="copyToClipboard('${d.id}')"></i>
+                        <i class="fas fa-trash-alt del-icon" title="Delete Code" onclick="deleteCode('${d.id}')"></i>
+                    </div>
+                </div>`;
+            }
+        });
+
+        if(container.innerHTML === "") {
+            container.innerHTML = "<p style='text-align:center; font-size:12px; color:#aaa;'>No active codes available</p>";
+        }
+    });
+
+    window.deleteCode = async (id) => {
+        if(confirm("আপনি কি নিশ্চিত যে কোডটি ডিলিট করতে চান?")) {
+            await deleteDoc(doc(db, "gift_codes", id));
+            showToast("🗑️ কোডটি ডিলিট করা হয়েছে!", "#ff4d4d");
+        }
+    };
+</script>
+
+</body>
+</html>

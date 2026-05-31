@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Control Center - Admin Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #00a651; --danger: #d32f2f; --bg: #f4f7f6; --warn: #f59e0b; --info: #2563eb; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--bg); padding: 20px; }
+
+        .container { max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+        /* Navigation & Live Counter Header */
+        .top-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            background: white; padding: 15px 20px; border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .btn-back {
+            color: #333; font-size: 20px; cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%;
+        }
+        .btn-back:hover { background: #eee; }
+        .user-counter { font-size: 14px; font-weight: 700; color: var(--primary); background: #e8f5e9; padding: 6px 14px; border-radius: 20px; }
+
+        /* Search Box */
+        .search-card {
+            background: white; padding: 20px; border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .search-card h2 { font-size: 18px; margin-bottom: 15px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .input-box { position: relative; display: flex; gap: 10px; }
+        input { 
+            flex: 1; padding: 12px 15px; border: 2px solid #eee; 
+            border-radius: 12px; outline: none; font-size: 14px;
+        }
+        input:focus { border-color: var(--primary); }
+        .btn-search { 
+            background: var(--primary); color: white; border: none; 
+            padding: 0 20px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Section Title */
+        .section-title { font-size: 16px; font-weight: 700; color: #333; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+
+        /* Loader System */
+        .loading-box { text-align: center; padding: 30px; color: var(--primary); font-weight: 600; display: none; }
+        .loading-box i { font-size: 24px; animation: spin 1s linear infinite; margin-bottom: 8px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Result Container */
+        #resultsContainer { display: flex; flex-direction: column; gap: 15px; }
+
+        /* Premium User Card */
+        .user-card {
+            background: white; border-radius: 20px; overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 1px solid #eef2f1;
+        }
+        .user-header { 
+            background: linear-gradient(135deg, #00a651, #008541); color: white; padding: 15px 20px; display: flex; align-items: center; gap: 12px;
+        }
+        .user-avatar {
+            width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+            border: 2px solid white; background: #fff; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .user-title-info { flex: 1; }
+        .user-title-info h3 { font-size: 16px; font-weight: 600; }
+        .user-title-info p { font-size: 11px; opacity: 0.8; }
+        
+        .user-info { padding: 15px 20px; }
+        .info-row { 
+            display: flex; justify-content: space-between; 
+            padding: 8px 0; border-bottom: 1px solid #f8fbf9; font-size: 13px;
+        }
+        .info-row span:first-child { color: #888; }
+        .info-row span:last-child { font-weight: 600; color: #333; }
+
+        /* Multi-Action Grid (4 Buttons) */
+        .actions-grid { 
+            padding: 0 20px 15px 20px; 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 10px; 
+        }
+        .btn { 
+            padding: 10px; border: none; border-radius: 10px; 
+            font-weight: bold; cursor: pointer; font-size: 12px; 
+            transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-balance { background: #e8f5e9; color: var(--primary); }
+        .btn-block { background: #fff3e0; color: var(--warn); }
+        .btn-edit { background: #e3f2fd; color: var(--info); }
+        .btn-delete { background: #ffebee; color: var(--danger); }
+        .btn:active { transform: scale(0.95); }
+
+        .no-result { text-align: center; color: #888; padding: 20px; display: none; background: white; border-radius: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <!-- Top Bar with Back Navigation & Live Counter -->
+    <div class="top-bar">
+        <div class="btn-back" onclick="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i></div>
+        <div class="user-counter" id="totalUserCount">Total Registered: 0</div>
+    </div>
+
+    <!-- Search Widget -->
+    <div class="search-card">
+        <h2><i class="fa-solid fa-user-shield"></i> Advanced User Control</h2>
+        <div class="input-box">
+            <input type="text" id="searchInput" placeholder="Phone, Email, UID or IP Address...">
+            <button class="btn-search" onclick="searchUser()"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </div>
+    </div>
+
+    <!-- Live Loading Status -->
+    <div id="loader" class="loading-box">
+        <i class="fa-solid fa-circle-notch fa-spin"></i>
+        <div>Synchronizing Security Nodes...</div>
+    </div>
+
+    <div id="noResult" class="no-result">No matching records found!</div>
+
+    <!-- Active Users Injection Container -->
+    <h2 class="section-title" id="listTitle"><i class="fa-solid fa-users"></i> Global User Inventory</h2>
+    <div id="resultsContainer"></div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, query, where, getDocs, doc, updateDoc, deleteDoc, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDbyV4futjEJjdAbR3dMNf6dOIhAuj7tTo",
+        authDomain: "task-2503d.firebaseapp.com",
+        projectId: "task-2503d",
+        appId: "1:707479242322:web:492db72a3b86653a0d018b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // ডিফল্ট প্রোফাইল পিকচারের লিংক (যদি ডাটাবেসে না থাকে)
+    const defaultAvatar = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+    function formatFirebaseDate(timestamp) {
+        if (timestamp && typeof timestamp.toDate === 'function') {
+            return timestamp.toDate().toLocaleString('en-US', { 
+                day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+        }
+        return "N/A";
+    }
+
+    // স্ট্যাটাস টেক্সটের কালার সিলেক্ট করার ফাংশন
+    function getStatusColor(status) {
+        if(!status) return '#00a651'; 
+        const s = status.toLowerCase();
+        if(s === 'blocked') return 'var(--danger)';
+        if(s === 'unverified') return 'var(--warn)';
+        if(s === 'verified') return 'var(--primary)';
+        return '#333';
+    }
+
+    function renderUserCards(snap) {
+        const container = document.getElementById('resultsContainer');
+        container.innerHTML = '';
+
+        snap.forEach(docSnap => {
+            const userData = docSnap.data();
+            const firestoreId = docSnap.id; 
+            
+            // ইউজারের প্রোফাইল পিকচার হ্যান্ডেলিং
+            const userPhoto = userData.profilePic || userData.photoURL || defaultAvatar;
+
+            const cardHtml = `
+                <div class="user-card" id="user-node-${firestoreId}">
+                    <div class="user-header">
+                        <img src="${userPhoto}" class="user-avatar" onerror="this.src='${defaultAvatar}'" alt="Profile">
+                        <div class="user-title-info">
+                            <h3 id="name-txt-${firestoreId}">${userData.name || "N/A"}</h3>
+                            <p id="email-txt-${firestoreId}">${userData.email || "N/A"}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="user-info">
+                        <div class="info-row"><span>Numeric UID</span><span>${userData.uid || "N/A"}</span></div>
+                        <div class="info-row"><span>Phone Number</span><span id="phone-txt-${firestoreId}">${userData.phone || "N/A"}</span></div>
+                        <div class="info-row"><span>Total Balance</span><span style="color: var(--primary); font-weight:700;">৳${parseFloat(userData.balance || 0).toFixed(2)}</span></div>
+                        
+                        <!-- ডাটাবেস অনুযায়ী ডাইনামিক অ্যাকাউন্ট স্ট্যাটাস লেয়ার -->
+                        <div class="info-row"><span>Account Status</span><span id="status-txt-${firestoreId}" style="color: ${getStatusColor(userData.status)}; font-weight:700;">${userData.status || "unverified"}</span></div>
+                        
+                        <div class="info-row"><span>Registered IP</span><span style="color: var(--danger); font-weight:700;">${userData.user_ip || "Unknown"}</span></div>
+                        <div class="info-row"><span>Join Date</span><span>${formatFirebaseDate(userData.joinedAt)}</span></div>
+                    </div>
+
+                    <div class="actions-grid">
+                        <button class="btn btn-balance" onclick="updateUserBalance('${firestoreId}')"><i class="fa-solid fa-wallet"></i> Balance</button>
+                        <button class="btn btn-block" onclick="toggleUserBlock('${firestoreId}')"><i class="fa-solid fa-ban"></i> Status</button>
+                        <button class="btn btn-edit" onclick="editUserProfile('${firestoreId}')"><i class="fa-solid fa-user-pen"></i> Edit</button>
+                        <button class="btn btn-delete" onclick="deleteUserNode('${firestoreId}')"><i class="fa-solid fa-trash-can"></i> Delete</button>
+                    </div>
+                </div>`;
+            container.insertAdjacentHTML('beforeend', cardHtml);
+        });
+    }
+
+    // ================= লোড অল ইউজার ও কাউন্টার সিঙ্ক =================
+    async function loadAllUsers() {
+        document.getElementById('loader').style.display = "block";
+        document.getElementById('noResult').style.display = "none";
+        try {
+            const userRef = collection(db, "users");
+            
+            // ডাটাবেসের মোট ইউজারের সংখ্যা লাইভ কাউন্ট করার জন্য কুয়েরি
+            const totalSnap = await getDocs(userRef);
+            document.getElementById('totalUserCount').innerText = `Total Registered: ${totalSnap.size}`;
+
+            // লেটেস্ট ৫০ জন ইউজার নিচে শো হবে
+            const q = query(userRef, orderBy("joinedAt", "desc"), limit(50));
+            const snap = await getDocs(q);
+            
+            if(!snap.empty) {
+                renderUserCards(snap);
+            } else {
+                document.getElementById('resultsContainer').innerHTML = '<div class="no-result" style="display:block;">No registered users in system.</div>';
+            }
+        } catch(e) { console.error(e); }
+        document.getElementById('loader').style.display = "none";
+    }
+
+    // ================= সার্চ সিস্টেম =================
+    window.searchUser = async () => {
+        const input = document.getElementById('searchInput').value.trim();
+        const noRes = document.getElementById('noResult');
+        const listTitle = document.getElementById('listTitle');
+        
+        if(!input) {
+            listTitle.innerHTML = `<i class="fa-solid fa-users"></i> Global User Inventory`;
+            loadAllUsers();
+            return;
+        }
+
+        document.getElementById('resultsContainer').innerHTML = '';
+        document.getElementById('loader').style.display = "block";
+        noRes.style.display = "none";
+
+        try {
+            const userRef = collection(db, "users");
+            let snap = null;
+
+            let queries = [
+                query(userRef, where("phone", "==", input)),
+                query(userRef, where("email", "==", input)),
+                query(userRef, where("user_ip", "==", input)),
+                query(userRef, where("uid", "==", input))
+            ];
+
+            for (let q of queries) {
+                let testSnap = await getDocs(q);
+                if (!testSnap.empty) {
+                    snap = testSnap;
+                    break;
+                }
+            }
+
+            if(snap && !snap.empty) {
+                listTitle.innerHTML = `<i class="fa-solid fa-filter"></i> Search Results (${snap.size} Users Found)`;
+                renderUserCards(snap);
+            } else {
+                noRes.style.display = "block";
+                listTitle.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> No Match`;
+            }
+        } catch(e) { alert("Search Failure: " + e.message); }
+        document.getElementById('loader').style.display = "none";
+    };
+
+    // ================= ১. ব্যালেন্স আপডেট মডিউল =================
+    window.updateUserBalance = async (docId) => {
+        const newBal = prompt("Enter new balance amount for user (৳):");
+        if(newBal !== null && newBal !== "") {
+            document.getElementById('loader').style.display = "block";
+            try {
+                await updateDoc(doc(db, "users", docId), { balance: Number(newBal) });
+                alert("Core balance updated successfully!");
+                searchUser();
+            } catch(e) { alert(e.message); }
+            document.getElementById('loader').style.display = "none";
+        }
+    };
+
+    // ================= ২. স্ট্যাটাস পরিবর্তন মডিউল (Verified/Unverified/Blocked) =================
+    window.toggleUserBlock = async (docId) => {
+        const currentStatus = document.getElementById(`status-txt-${docId}`).innerText;
+        
+        // প্রম্পট দিয়ে স্ট্যাটাস পরিবর্তন করার সহজ সিস্টেম
+        const nextStatus = prompt("Change User Status (Type: verified, unverified, or Blocked):", currentStatus);
+        
+        if(nextStatus !== null && nextStatus !== "") {
+            document.getElementById('loader').style.display = "block";
+            try {
+                await updateDoc(doc(db, "users", docId), { status: nextStatus });
+                alert(`User status shifted to: ${nextStatus}`);
+                searchUser();
+            } catch(e) { alert(e.message); }
+            document.getElementById('loader').style.display = "none";
+        }
+    };
+
+    // ================= ৩. প্রোফাইল ইনফো এডিট মডিউল =================
+    window.editUserProfile = async (docId) => {
+        const currentName = document.getElementById(`name-txt-${docId}`).innerText;
+        const currentPhone = document.getElementById(`phone-txt-${docId}`).innerText;
+        const currentEmail = document.getElementById(`email-txt-${docId}`).innerText;
+
+        const newName = prompt("Edit Full Name:", currentName);
+        if (newName === null) return; 
+        
+        const newPhone = prompt("Edit Phone Number:", currentPhone);
+        if (newPhone === null) return;
+
+        const newEmail = prompt("Edit Email Address:", currentEmail);
+        if (newEmail === null) return;
+
+        if(!newName || !newPhone || !newEmail) {
+            alert("All fields are required for profile updates!");
+            return;
+        }
+
+        document.getElementById('loader').style.display = "block";
+        try {
+            await updateDoc(doc(db, "users", docId), {
+                name: newName,
+                phone: newPhone,
+                email: newEmail
+            });
+            alert("User profile synchronised!");
+            searchUser();
+        } catch(e) { alert("Update failed: " + e.message); }
+        document.getElementById('loader').style.display = "none";
+    };
+
+    // ================= ４. পার্মানেন্ট ডিলিট মডিউল =================
+    window.deleteUserNode = async (docId) => {
+        if(confirm("CRITICAL WARNING: Are you sure you want to PERMANENTLY DELETE this user from your Database? This action cannot be undone!")) {
+            document.getElementById('loader').style.display = "block";
+            try {
+                await deleteDoc(doc(db, "users", docId));
+                alert("User successfully purged from database.");
+                
+                const node = document.getElementById(`user-node-${docId}`);
+                if(node) node.remove();
+                loadAllUsers(); // কাউন্টার রিফ্রেশ করার জন্য
+                
+            } catch(e) { alert("Deletion failed: " + e.message); }
+            document.getElementById('loader').style.display = "none";
+        }
+    };
+
+    // ইনিশিয়াল এক্সিকিউশন
+    loadAllUsers();
+</script>
+</body>
+</html>

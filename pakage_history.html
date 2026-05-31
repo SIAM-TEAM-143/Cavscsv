@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Package & Purchases</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'SF Pro Display',-apple-system,BlinkMacSystemFont,Roboto,sans-serif; }
+        body { background-color: #f8fafc; color: #1e293b; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* --- হেডার সেকশন --- */
+        .admin-header {
+            background: linear-gradient(135deg, #4f46e5, #3730a3);
+            color: white; padding: 25px 20px; text-align: center;
+            border-bottom-left-radius: 28px; border-bottom-right-radius: 28px;
+            position: relative; flex-shrink: 0; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+        }
+        .admin-header h2 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+        .admin-header p { font-size: 11px; opacity: 0.8; margin-top: 4px; font-weight: 600; text-transform: uppercase; }
+
+        /* --- মেইন স্ক্রোল এরিয়া --- */
+        .admin-scroll-area { padding: 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 20px; padding-bottom: 40px; }
+        .admin-scroll-area::-webkit-scrollbar { display: none; }
+
+        .card-title { font-size: 14px; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+        .card-title i { color: #4f46e5; }
+
+        /* --- ফর্ম স্টাইল --- */
+        .admin-form-card { background: white; border-radius: 20px; padding: 20px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label { font-size: 12px; font-weight: 700; color: #475569; }
+        .input-group input, .input-group textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 13px; font-weight: 600; background: #f8fafc; transition: 0.2s; }
+        .input-group input:focus, .input-group textarea:focus { border-color: #4f46e5; background: white; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        
+        .row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 5px 0; }
+        .checkbox-group input { width: 16px; height: 16px; cursor: pointer; }
+        .checkbox-group span { font-size: 13px; font-weight: 600; color: #475569; }
+
+        .btn-submit { background: linear-gradient(135deg, #4f46e5, #3730a3); color: white; border: none; width: 100%; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2); transition: 0.2s; margin-top: 5px; }
+        .btn-submit:active { transform: scale(0.98); }
+
+        /* --- লাইভ প্যাকেজ ও হিস্ট্রি লিস্ট কার্ডস --- */
+        .live-packages-box { display: flex; flex-direction: column; gap: 12px; }
+        .package-item-card { background: white; border-radius: 18px; padding: 16px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; position: relative; }
+        .pkg-left-info h4 { font-size: 14px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+        .pkg-badge-preview { background: #eef2ff; color: #4f46e5; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+        .pkg-left-info p { font-size: 11px; color: #64748b; font-weight: 600; margin-top: 4px; }
+        
+        .pkg-right-actions { text-align: right; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+        .pkg-price-preview { font-size: 15px; font-weight: 800; color: #4f46e5; }
+        .btn-delete-pkg { background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: 0.2s; }
+        .btn-delete-pkg:active { transform: scale(0.95); background: #fca5a5; }
+
+        /* --- পারচেজ হিস্ট্রি নোড কার্ড --- */
+        .history-card { background: white; border-radius: 16px; padding: 14px 16px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .history-user-info h5 { font-size: 13px; font-weight: 700; color: #0f172a; }
+        .history-user-info p { font-size: 11px; color: #64748b; font-weight: 600; margin-top: 3px; }
+        .history-meta { text-align: right; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+        .history-status-badge { background: #dcfce7; color: #16a34a; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; }
+        .btn-hide-history { background: none; border: none; color: #94a3b8; font-size: 14px; cursor: pointer; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: 0.2s; }
+        .btn-hide-history:hover { background: #f1f5f9; color: #64748b; }
+
+        /* --- কাস্টম অ্যালার্ট ও লোডার ওভারলে --- */
+        .custom-alert-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .custom-alert-box { background: white; width: 100%; max-width: 320px; border-radius: 24px; padding: 24px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); transform: scale(0.9); transition: 0.2s ease-out; }
+        .custom-alert-overlay.show { display: flex; }
+        .custom-alert-overlay.show .custom-alert-box { transform: scale(1); }
+        .alert-icon-box { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; font-size: 22px; }
+        .alert-icon-warn { background: #fee2e2; color: #ef4444; }
+        .alert-icon-success { background: #dcfce7; color: #22c55e; }
+        .alert-title { font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+        .alert-desc { font-size: 13px; color: #64748b; font-weight: 500; line-height: 1.4; margin-bottom: 20px; }
+        .alert-buttons { display: flex; gap: 10px; }
+        .alert-btn { flex: 1; padding: 11px; border-radius: 10px; font-size: 13px; font-weight: 700; border: none; cursor: pointer; }
+        .alert-btn-cancel { background: #f1f5f9; color: #475569; }
+        .alert-btn-confirm { background: #ef4444; color: white; }
+        .alert-btn-success { background: #4f46e5; color: white; }
+
+        #loader-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; }
+        .loader-container { position: relative; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; }
+        .premium-spinner { position: absolute; width: 100%; height: 100%; border: 4px solid #f1f5f9; border-top: 4px solid #4f46e5; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        .loader-text-pct { font-size: 14px; font-weight: 800; color: #1e293b; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .no-data { text-align: center; color: #94a3b8; font-size: 12px; padding: 30px 0; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div id="loader-overlay">
+        <div class="loader-container">
+            <div class="premium-spinner"></div>
+            <span class="loader-text-pct" id="upload-pct">0%</span>
+        </div>
+    </div>
+
+    <div class="custom-alert-overlay" id="custom-alert">
+        <div class="custom-alert-box">
+            <div class="alert-icon-box" id="alert-icon-div"><i id="alert-main-icon" class="fa-solid fa-triangle-exclamation"></i></div>
+            <h4 class="alert-title" id="alert-box-title">Confirm Action?</h4>
+            <p class="alert-desc" id="alert-box-desc">Description</p>
+            <div class="alert-buttons" id="alert-action-buttons"></div>
+        </div>
+    </div>
+
+    <div class="admin-header">
+        <h2>Admin Panel</h2>
+        <p>Verification Package & Purchase Dashboard</p>
+    </div>
+
+    <div class="admin-scroll-area">
+        
+        <p class="card-title"><i class="fa-solid fa-folder-plus"></i> Create New Plan</p>
+        <div class="admin-form-card">
+            <div class="input-group">
+                <label>Package Name (প্যাকেজের নাম)</label>
+                <input type="text" id="pkg-name" placeholder="e.g., Premium Elite Pack">
+            </div>
+
+            <div class="row-grid">
+                <div class="input-group">
+                    <label>Price (৳ দাম)</label>
+                    <input type="number" id="pkg-price" placeholder="e.g., 500">
+                </div>
+                <div class="input-group">
+                    <label>Duration (মেয়াদ কত দিন)</label>
+                    <input type="number" id="pkg-duration" placeholder="e.g., 30">
+                </div>
+            </div>
+
+            <div class="row-grid" style="align-items: center; padding-top: 5px;">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="pkg-show-badge" onchange="toggleBadgeInput(this)">
+                    <span>Show Top Badge?</span>
+                </div>
+                <div class="input-group" id="badge-tag-group" style="opacity: 0.5;">
+                    <input type="text" id="pkg-badge-tag" placeholder="e.g., Popular" disabled>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Features (সুবিধাসমূহ - কমা ',' দিয়ে আলাদা করবি)</label>
+                <textarea id="pkg-features" rows="2" placeholder="Instant auto cashout, Access 100+ tasks, Daily extra bonus"></textarea>
+            </div>
+
+            <button class="btn-submit" id="add-pkg-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Launch Plan to System</button>
+        </div>
+
+        <p class="card-title" style="margin-top: 10px;"><i class="fa-solid fa-list-check"></i> Active Live Plans</p>
+        <div class="live-packages-box" id="live-packages-list">
+            <div class="no-data">Syncing live database nodes...</div>
+        </div>
+
+        <p class="card-title" style="margin-top: 10px;"><i class="fa-solid fa-receipt"></i> User Purchase Logs (<span id="total-buy-count">0</span>)</p>
+        <div class="live-packages-box" id="purchase-history-list">
+            <div class="no-data">Syncing customer logs...</div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, collection, addDoc, getDocs, deleteDoc, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDbyV4futjEJjdAbR3dMNf6dOIhAuj7tTo",
+            authDomain: "task-2503d.firebaseapp.com",
+            projectId: "task-2503d",
+            appId: "1:707479242322:web:492db72a3b86653a0d018b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const loader = document.getElementById('loader-overlay');
+        const pctText = document.getElementById('upload-pct');
+
+        function runLoader(duration, callback) {
+            loader.style.display = 'flex';
+            let current = 0;
+            pctText.innerText = '0%';
+            const step = duration / 100;
+            const timer = setInterval(() => {
+                current++;
+                pctText.innerText = `${current}%`;
+                if(current >= 100){
+                    clearInterval(timer);
+                    setTimeout(() => { loader.style.display = 'none'; if(callback) callback(); }, 150);
+                }
+            }, step);
+        }
+
+        function showAlert(type, title, desc, callback) {
+            const overlay = document.getElementById('custom-alert');
+            const iconDiv = document.getElementById('alert-icon-div');
+            const icon = document.getElementById('alert-main-icon');
+            const btnBox = document.getElementById('alert-action-buttons');
+
+            document.getElementById('alert-box-title').innerText = title;
+            document.getElementById('alert-box-desc').innerText = desc;
+
+            iconDiv.className = "alert-icon-box " + (type === 'success' ? 'alert-icon-success' : 'alert-icon-warn');
+            icon.className = "fa-solid " + (type === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation');
+
+            btnBox.innerHTML = '';
+            if(callback) {
+                const cBtn = document.createElement('button');
+                cBtn.className = "alert-btn alert-btn-cancel"; cBtn.innerText = "Cancel";
+                cBtn.onclick = () => overlay.classList.remove('show');
+                
+                const dBtn = document.createElement('button');
+                dBtn.className = "alert-btn alert-btn-confirm"; dBtn.innerText = "Confirm";
+                dBtn.onclick = () => { overlay.classList.remove('show'); callback(); };
+                
+                btnBox.appendChild(cBtn); btnBox.appendChild(dBtn);
+            } else {
+                const okBtn = document.createElement('button');
+                okBtn.className = "alert-btn alert-btn-success"; okBtn.innerText = "Done";
+                okBtn.onclick = () => overlay.classList.remove('show');
+                btnBox.appendChild(okBtn);
+            }
+            overlay.classList.add('show');
+        }
+
+        window.toggleBadgeInput = (cb) => {
+            const input = document.getElementById('pkg-badge-tag');
+            const group = document.getElementById('badge-tag-group');
+            input.disabled = !cb.checked;
+            group.style.opacity = cb.checked ? "1" : "0.5";
+            if(!cb.checked) input.value = '';
+        };
+
+        // --- লাইভ প্যাকেজ লোড করা ---
+        async function loadLivePackages() {
+            const container = document.getElementById('live-packages-list');
+            try {
+                const snap = await getDocs(collection(db, "packages"));
+                container.innerHTML = '';
+                if(snap.empty) {
+                    container.innerHTML = '<div class="no-data">No active packages deployed.</div>';
+                    return;
+                }
+                snap.forEach((docRecord) => {
+                    const data = docRecord.data();
+                    const id = docRecord.id;
+                    const html = `
+                        <div class="package-item-card" id="card-${id}">
+                            <div class="pkg-left-info">
+                                <h4>${data.name} ${data.showBadge ? `<span class="pkg-badge-preview">${data.badgeTag}</span>` : ''}</h4>
+                                <p><i class="fa-solid fa-hourglass-half"></i> Validity: ${data.durationDays} Days</p>
+                            </div>
+                            <div class="pkg-right-actions">
+                                <span class="pkg-price-preview">৳${data.price}</span>
+                                <button class="btn-delete-pkg" onclick="deletePackageFromDb('${id}')"><i class="fa-solid fa-trash-can"></i> Delete Plan</button>
+                            </div>
+                        </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        // --- কুয়েরি করে 'verified' ইউজারদের পারচেজ ডাটা লোড করা ---
+        async function loadPurchaseHistory() {
+            const container = document.getElementById('purchase-history-list');
+            const countBadge = document.getElementById('total-buy-count');
+            try {
+                // যেসব ইউজার ভেরিফাইড তাদের ডাটা ফিল্টার করে বের করবে
+                const q = query(collection(db, "users"), where("status", "==", "verified"));
+                const snap = await getDocs(q);
+                container.innerHTML = '';
+                
+                let buyCount = 0;
+
+                if(snap.empty) {
+                    container.innerHTML = '<div class="no-data">No package purchases recorded yet.</div>';
+                    countBadge.innerText = "0";
+                    return;
+                }
+
+                snap.forEach((docRecord) => {
+                    const data = docRecord.data();
+                    const id = docRecord.id;
+                    buyCount++;
+
+                    // ড্যাশবোর্ডে কাস্টম ডেট ফরম্যাটিং
+                    let dateStr = "Recently";
+                    if (data.verifiedAt) {
+                        const t = data.verifiedAt.toDate();
+                        dateStr = t.toLocaleDateString('en-GB') + ' ' + t.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    }
+
+                    const html = `
+                        <div class="history-card" id="history-${id}">
+                            <div class="history-user-info">
+                                <h5>${data.name || 'Premium User'}</h5>
+                                <p><i class="fa-solid fa-fingerprint"></i> UID: ${id}</p>
+                                <p><i class="fa-solid fa-calendar-day"></i> Purchased: ${dateStr}</p>
+                            </div>
+                            <div class="history-meta">
+                                <span class="history-status-badge"><i class="fa-solid fa-shield-solid"></i> Active Verified</span>
+                                <p style="font-size:12px; font-weight:700; color:#4f46e5;">Validity: ${data.expiryDays || 30} Days</p>
+                                <button class="btn-hide-history" onclick="hideHistoryRecord('${id}')" title="Hide/Remove Log"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+
+                countBadge.innerText = buyCount;
+            } catch (e) {
+                console.error(e);
+                container.innerHTML = '<div class="no-data" style="color:#ef4444;">Failed to sync logs.</div>';
+            }
+        }
+
+        // --- নতুন প্যাকেজ তৈরি করা ---
+        document.getElementById('add-pkg-btn').onclick = async () => {
+            const name = document.getElementById('pkg-name').value.trim();
+            const price = parseFloat(document.getElementById('pkg-price').value);
+            const duration = parseInt(document.getElementById('pkg-duration').value);
+            const showBadge = document.getElementById('pkg-show-badge').checked;
+            const badgeTag = document.getElementById('pkg-badge-tag').value.trim();
+            const featuresInput = document.getElementById('pkg-features').value.trim();
+
+            if(!name || !price || !duration || !featuresInput) {
+                showAlert('warn', 'Missing Fields!', 'Please fill up all fields before deploying.');
+                return;
+            }
+
+            const features = featuresInput.split(',').map(f => f.trim()).filter(f => f.length > 0);
+
+            runLoader(1500, async () => {
+                try {
+                    await addDoc(collection(db, "packages"), {
+                        name: name, price: price, durationDays: duration,
+                        showBadge: showBadge, badgeTag: showBadge ? badgeTag : "",
+                        features: features, createdAt: serverTimestamp()
+                    });
+
+                    document.getElementById('pkg-name').value = '';
+                    document.getElementById('pkg-price').value = '';
+                    document.getElementById('pkg-duration').value = '';
+                    document.getElementById('pkg-show-badge').checked = false;
+                    document.getElementById('pkg-badge-tag').value = '';
+                    document.getElementById('pkg-badge-tag').disabled = true;
+                    document.getElementById('badge-tag-group').style.opacity = "0.5";
+                    document.getElementById('pkg-features').value = '';
+
+                    showAlert('success', 'Plan Deployed!', 'Membership package successfully added.');
+                    loadLivePackages();
+                } catch (e) { console.error(e); }
+            });
+        };
+
+        // --- প্যাকেজ ডিলিট মেকানিজম ---
+        window.deletePackageFromDb = (id) => {
+            showAlert('warn', 'Are you sure?', 'Deleting this package will instantly remove it from the user interface.', async () => {
+                runLoader(1000, async () => {
+                    try {
+                        await deleteDoc(doc(db, "packages", id));
+                        loadLivePackages();
+                    } catch (e) { console.error(e); }
+                });
+            });
+        };
+
+        // --- হিস্ট্রি রেকর্ড হাইড বা রিমুভ করার মেকানিজম ---
+        window.hideHistoryRecord = (uid) => {
+            showAlert('warn', 'Hide this log?', 'This will temporarily hide or clear this customer purchase log from your view panel dashboard.', () => {
+                runLoader(1000, () => {
+                    const targetLog = document.getElementById(`history-${uid}`);
+                    if(targetLog) {
+                        targetLog.remove();
+                        // টোটাল কাউন্ট ১ কমিয়ে আপডেট করে দেওয়া
+                        const countBadge = document.getElementById('total-buy-count');
+                        let currentCount = parseInt(countBadge.innerText || 0);
+                        if(currentCount > 0) countBadge.innerText = currentCount - 1;
+                    }
+                });
+            });
+        };
+
+        // ইনিশিয়াল ডাটা লোড
+        runLoader(600, () => {
+            loadLivePackages();
+            loadPurchaseHistory();
+        });
+    </script>
+</body>
+</html>
